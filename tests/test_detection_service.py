@@ -20,9 +20,15 @@ class CropDetectionTests(unittest.TestCase):
     @patch("app.integrations.nvidia_client.requests.post")
     def test_gone_response_identifies_the_model(self, post):
         post.return_value = Mock(ok=False, status_code=410)
+        post.return_value.json.return_value = {
+            "detail": "The model reached end of life"
+        }
 
         with patch.dict(os.environ, {"NVIDIA_API_KEY": "test-key"}):
-            with self.assertRaisesRegex(NVIDIAProviderError, "test-model"):
+            with self.assertRaisesRegex(
+                NVIDIAProviderError,
+                "test-model.*reached end of life",
+            ):
                 _chat_completion("test-model", [], max_tokens=10)
 
     @patch("app.detection.service.analyze_crop_assessment")

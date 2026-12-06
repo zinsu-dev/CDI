@@ -11,11 +11,11 @@ NVIDIA_API_URL = os.getenv(
 )
 NVIDIA_IMAGE_MODEL = os.getenv(
     "NVIDIA_IMAGE_MODEL",
-    "nvidia/nemotron-nano-12b-v2-vl",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
 )
 NVIDIA_ANALYSIS_MODEL = os.getenv(
     "NVIDIA_ANALYSIS_MODEL",
-    "nvidia/llama-3.1-nemotron-70b-instruct",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
 )
 
 
@@ -27,29 +27,57 @@ class NVIDIAProviderError(Exception):
     pass
 
 
-def _chat_completion(model: str, messages: list[dict], max_tokens: int) -> str:
+def _chat_completion(
+    model: str,
+    messages: list[dict],
+    max_tokens: int,
+    extra_payload: dict | None = None,
+) -> str:
     api_key = os.getenv("NVIDIA_API_KEY")
     if not api_key:
         raise NVIDIAConfigurationError("NVIDIA_API_KEY is not configured")
 
     try:
+        payload = {
+            "model": model,
+            "messages": messages,
+            "temperature": 0.1,
+            "max_tokens": max_tokens,
+        }
+        if extra_payload:
+            payload.update(extra_payload)
+
         response = requests.post(
             NVIDIA_API_URL,
             headers={"Authorization": f"Bearer {api_key}"},
-            json={
-                "model": model,
-                "messages": messages,
-                "temperature": 0.1,
-                "max_tokens": max_tokens,
-            },
+            json=payload,
             timeout=(10, 90),
         )
     except RequestException as exc:
         raise NVIDIAProviderError(f"NVIDIA API request failed: {exc}") from exc
 
     if not response.ok:
+        try:
+            error_payload = response.json()
+        except ValueError:
+            error_payload = {}
+        error_detail = (
+            error_payload.get("detail")
+            if isinstance(error_payload, dict)
+            else None
+        )
+        if not isinstance(error_detail, str) and isinstance(error_payload, dict):
+            provider_error = error_payload.get("error")
+            if isinstance(provider_error, dict):
+                error_detail = provider_error.get("message")
+        error_suffix = (
+            f": {error_detail[:300]}"
+            if isinstance(error_detail, str) and error_detail
+            else ""
+        )
         raise NVIDIAProviderError(
-            f"NVIDIA API returned HTTP {response.status_code} for model '{model}'"
+            f"NVIDIA API returned HTTP {response.status_code} for model "
+            f"'{model}'{error_suffix}"
         )
 
     try:
@@ -90,6 +118,7 @@ def inspect_crop_image(image_bytes: bytes, mime_type: str) -> str:
             }
         ],
         max_tokens=700,
+        extra_payload={"reasoning_effort": "none"},
     )
 
 
@@ -108,4 +137,5 @@ def analyze_crop_assessment(assessment_json: str) -> str:
         NVIDIA_ANALYSIS_MODEL,
         [{"role": "user", "content": prompt}],
         max_tokens=1200,
+        extra_payload={"chat_template_kwargs": {"enable_thinking": False}},
     )
