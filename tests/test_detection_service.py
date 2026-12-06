@@ -1,0 +1,73 @@
+import json
+import unittest
+from io import BytesIO
+from unittest.mock import patch
+
+from PIL import Image
+
+from app.detection.service import ImageValidationError, analyze_crop_image
+
+
+def make_png() -> bytes:
+    image_bytes = BytesIO()
+    Image.new("RGB", (16, 16), color="green").save(image_bytes, format="PNG")
+    return image_bytes.getvalue()
+
+
+class CropDetectionTests(unittest.TestCase):
+    @patch("app.detection.service.analyze_crop_assessment")
+    @patch("app.detection.service.inspect_crop_image")
+    def test_unusable_image_stops_before_diagnosis(
+        self,
+        inspect_crop_image,
+        analyze_crop_assessment,
+    ):
+        inspect_crop_image.return_value = json.dumps(
+            {
+                "is_crop_image": False,
+                "is_usable": False,
+                "observations": [],
+                "reason": "No plant is visible",
+            }
+        )
+
+        with self.assertRaises(ImageValidationError) as error:
+            analyze_crop_image(make_png(), "image/png")
+
+        self.assertEqual(error.exception.status_code, 422)
+        analyze_crop_assessment.assert_not_called()
+
+    @patch("app.detection.service.analyze_crop_assessment")
+    @patch("app.detection.service.inspect_crop_image")
+    def test_usable_image_runs_second_model_and_returns_diagnosis(
+        self,
+        inspect_crop_image,
+        analyze_crop_assessment,
+    ):
+        inspect_crop_image.return_value = json.dumps(
+            {
+                "is_crop_image": True,
+                "is_usable": True,
+                "crop": "tomato",
+                "disease": "leaf spot",
+                "confidence": 0.8,
+                "observations": ["Brown spots are visible"],
+            }
+        )
+        expected = {
+            "predicted_class": "Leaf spot",
+            "symptoms": ["Brown spots"],
+            "treatment": ["Remove affected leaves"],
+            "prevention": ["Avoid overhead watering"],
+            "expert_advice": "Confirm with a local expert.",
+        }
+        analyze_crop_assessment.return_value = json.dumps(expected)
+
+        result = analyze_crop_image(make_png(), "image/png")
+
+        self.assertEqual(result, expected)
+        analyze_crop_assessment.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

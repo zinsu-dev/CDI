@@ -1,11 +1,6 @@
-import os
-import dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-dotenv.load_dotenv()
-
-DATABASE_URL = os.getenv("database_url")
-engine = create_engine(DATABASE_URL, connect_args={"sslmode": "require"})
+from database import engine
 
 with engine.connect() as conn:
     # Alter the fullname column to allow NULL

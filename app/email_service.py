@@ -14,13 +14,6 @@ def send_welcome_email(user_email: str, user_fullname: str = None):
         print("⚠️  Resend API key not configured. Skipping email send.")
         return False
     
-    # In testing mode, send to verified email instead
-    send_to_email = VERIFIED_EMAIL if VERIFIED_EMAIL else user_email
-    
-    if not send_to_email:
-        print("⚠️  No verified email configured. Skipping email send.")
-        return False
-    
     try:
         # Prepare email subject and name
         subject = "Welcome to Crop Disease Identifier! 🌱"

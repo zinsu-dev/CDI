@@ -12,5 +12,4 @@ email-validator
 PyJWT
 aiohttp
 Pillow
-google-generativeai
 requests
