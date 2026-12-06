@@ -1,11 +1,13 @@
 import json
+import os
 import unittest
 from io import BytesIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from PIL import Image
 
 from app.detection.service import ImageValidationError, analyze_crop_image
+from app.integrations.nvidia_client import NVIDIAProviderError, _chat_completion
 
 
 def make_png() -> bytes:
@@ -15,6 +17,14 @@ def make_png() -> bytes:
 
 
 class CropDetectionTests(unittest.TestCase):
+    @patch("app.integrations.nvidia_client.requests.post")
+    def test_gone_response_identifies_the_model(self, post):
+        post.return_value = Mock(ok=False, status_code=410)
+
+        with patch.dict(os.environ, {"NVIDIA_API_KEY": "test-key"}):
+            with self.assertRaisesRegex(NVIDIAProviderError, "test-model"):
+                _chat_completion("test-model", [], max_tokens=10)
+
     @patch("app.detection.service.analyze_crop_assessment")
     @patch("app.detection.service.inspect_crop_image")
     def test_unusable_image_stops_before_diagnosis(

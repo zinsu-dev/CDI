@@ -11,11 +11,11 @@ NVIDIA_API_URL = os.getenv(
 )
 NVIDIA_IMAGE_MODEL = os.getenv(
     "NVIDIA_IMAGE_MODEL",
-    "meta/llama-3.2-11b-vision-instruct",
+    "nvidia/nemotron-nano-12b-v2-vl",
 )
 NVIDIA_ANALYSIS_MODEL = os.getenv(
     "NVIDIA_ANALYSIS_MODEL",
-    "meta/llama-3.1-70b-instruct",
+    "nvidia/llama-3.1-nemotron-70b-instruct",
 )
 
 
@@ -49,7 +49,7 @@ def _chat_completion(model: str, messages: list[dict], max_tokens: int) -> str:
 
     if not response.ok:
         raise NVIDIAProviderError(
-            f"NVIDIA API returned HTTP {response.status_code}"
+            f"NVIDIA API returned HTTP {response.status_code} for model '{model}'"
         )
 
     try:

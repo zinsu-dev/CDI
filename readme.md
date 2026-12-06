@@ -10,7 +10,7 @@ Copy `.env.example` to `.env` and set at least:
 - `SECRET` to a strong JWT signing secret
 - `NVIDIA_API_KEY` from NVIDIA API Catalog
 
-The model defaults are a vision model (`meta/llama-3.2-11b-vision-instruct`) followed by a text model (`meta/llama-3.1-70b-instruct`). Override `NVIDIA_API_URL`, `NVIDIA_IMAGE_MODEL`, or `NVIDIA_ANALYSIS_MODEL` if using different NVIDIA NIM deployments.
+The model defaults are NVIDIA's Nemotron Nano V2 VL vision model (`nvidia/nemotron-nano-12b-v2-vl`) followed by its Nemotron 70B text model (`nvidia/llama-3.1-nemotron-70b-instruct`). Override `NVIDIA_API_URL`, `NVIDIA_IMAGE_MODEL`, or `NVIDIA_ANALYSIS_MODEL` if using different NVIDIA NIM deployments.
 
 ## Run locally
 
