@@ -28,6 +28,8 @@ uvicorn main:app --reload
 
 Image analysis first asks the vision model to assess the image and identify likely crop/disease details. Non-plant or unusable images are rejected; acceptable assessments are passed to the text model for the diagnosis and recommendations. Uploads are limited to 10 MB.
 
+The `/uploads` static mount uses the system temporary directory so the app can start on read-only serverless filesystems such as Vercel. Temporary files may be cleared between invocations; use persistent object storage if uploaded files need to be retained.
+
 ## Structure
 
 - `app/auth/`: authentication routes, password handling, and JWT support

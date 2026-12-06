@@ -1,19 +1,17 @@
-import os
-
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.auth.router import router as auth_router
 from app.detection.router import router as detection_router
+from app.storage import get_upload_directory
 from database import Base, engine
 
 
 def create_app() -> FastAPI:
     application = FastAPI()
 
-    upload_dir = "uploads"
-    os.makedirs(upload_dir, exist_ok=True)
+    upload_dir = get_upload_directory()
     application.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
 
     origins = [
