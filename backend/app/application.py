@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth.router import router as auth_router
+from app.chat.router import router as chat_router
 from app.detection.router import router as detection_router
 from database import Base, engine
 
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
             raise
 
     application.include_router(auth_router)
+    application.include_router(chat_router)
     application.include_router(detection_router)
 
     @application.get("/")

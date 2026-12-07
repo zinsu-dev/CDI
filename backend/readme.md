@@ -21,12 +21,27 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
+Run the backend tests with:
+
+```bash
+pip install -r test-requirements.txt
+python -m unittest discover -s tests -v
+```
+
 ## API
 
 - `POST /auth/signup`, `POST /auth/login`, `GET /auth/user`, `POST /auth/logout`
 - `POST /detection/upload` with a JPEG, PNG, or WebP image as multipart field `image`
+- `POST /chat` with JSON text or multipart `image`, `message`, and `session_id`
+- `GET /history` and `GET /history/{session_id}` for the authenticated user's chats
 
 Image analysis first asks the vision model to assess the image and identify likely crop/disease details. Non-plant or unusable images are rejected; acceptable assessments are passed to the text model for the diagnosis and recommendations. Uploads are limited to 10 MB.
+
+Chat sessions and messages are stored per user. Each reply receives the stored
+session summary and the eight most recent messages; the model determines whether
+the new message is a follow-up or a new topic, answers accordingly, and returns
+the next compact summary. Original image files are not retained; structured
+diagnoses and an image-attached marker are saved with the conversation.
 
 ## Structure
 
