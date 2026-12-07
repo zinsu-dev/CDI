@@ -141,6 +141,7 @@ async def send_chat_message(
                 analyze_crop_image,
                 image_bytes,
                 image_file.content_type,
+                user_question=user_text or None,
             )
         except ImageValidationError as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

@@ -90,7 +90,11 @@ def _parse_model_json(
         raise NVIDIAProviderError("NVIDIA model returned an invalid result shape") from exc
 
 
-def analyze_crop_image(image_bytes: bytes, content_type: str | None) -> dict:
+def analyze_crop_image(
+    image_bytes: bytes,
+    content_type: str | None,
+    user_question: str | None = None,
+) -> dict:
     if content_type and not content_type.startswith("image/"):
         raise ImageValidationError(415, "File must be an image")
     if not image_bytes:
@@ -100,7 +104,7 @@ def analyze_crop_image(image_bytes: bytes, content_type: str | None) -> dict:
 
     mime_type = _get_image_mime_type(image_bytes)
     assessment = _parse_model_json(
-        inspect_crop_image(image_bytes, mime_type),
+        inspect_crop_image(image_bytes, mime_type, user_question=user_question),
         ImageAssessment,
     )
 

@@ -60,6 +60,45 @@ class ChatRouterTests(unittest.TestCase):
 
     @patch("app.chat.router.analyze_crop_image")
     @patch("app.chat.router.generate_chat_reply")
+    def test_image_question_reaches_both_analysis_stages(
+        self,
+        generate_reply,
+        analyze_image,
+    ):
+        question = "Can you check the brown spots near the leaf edge and tell me what to do?"
+        diagnosis = {
+            "predicted_class": "Tomato leaf spot",
+            "symptoms": ["Brown spots"],
+            "treatment": ["Remove affected leaves"],
+            "prevention": ["Rotate crops"],
+            "expert_advice": "Ask a local agricultural expert.",
+        }
+        analyze_image.return_value = diagnosis
+        generate_reply.return_value = ChatReply(
+            is_related=False,
+            needs_clarification=False,
+            response="The spots may be leaf spot; remove affected leaves.",
+            summary="Asked about brown spots near the leaf edge.",
+        )
+
+        response = self.client.post(
+            "/chat",
+            headers=self.first_user_headers,
+            data={"message": question},
+            files={"image": ("leaf.png", b"test image bytes", "image/png")},
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        analyze_image.assert_called_once_with(
+            b"test image bytes",
+            "image/png",
+            user_question=question,
+        )
+        self.assertEqual(generate_reply.call_args.args[2], question)
+        self.assertEqual(generate_reply.call_args.args[3], diagnosis)
+
+    @patch("app.chat.router.analyze_crop_image")
+    @patch("app.chat.router.generate_chat_reply")
     def test_follow_up_uses_saved_diagnosis_and_session_summary(
         self,
         generate_reply,

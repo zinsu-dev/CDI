@@ -7,7 +7,11 @@ from unittest.mock import Mock, patch
 from PIL import Image
 
 from app.detection.service import ImageValidationError, analyze_crop_image
-from app.integrations.nvidia_client import NVIDIAProviderError, _chat_completion
+from app.integrations.nvidia_client import (
+    NVIDIAProviderError,
+    _chat_completion,
+    inspect_crop_image,
+)
 
 
 def make_png() -> bytes:
@@ -17,6 +21,19 @@ def make_png() -> bytes:
 
 
 class CropDetectionTests(unittest.TestCase):
+    @patch("app.integrations.nvidia_client._chat_completion")
+    def test_image_question_is_included_with_the_image(self, completion):
+        question = "Can you check the brown spots near the leaf edge?"
+        completion.return_value = "{}"
+
+        inspect_crop_image(b"image bytes", "image/png", user_question=question)
+
+        request_messages = completion.call_args.args[1]
+        user_content = request_messages[1]["content"]
+        question_payload = json.loads(user_content[0]["text"])
+        self.assertEqual(question_payload["user_question"], question)
+        self.assertTrue(user_content[1]["image_url"]["url"].startswith("data:image/png;base64,"))
+
     @patch("app.integrations.nvidia_client.requests.post")
     def test_gone_response_identifies_the_model(self, post):
         post.return_value = Mock(ok=False, status_code=410)
@@ -52,6 +69,43 @@ class CropDetectionTests(unittest.TestCase):
 
         self.assertEqual(error.exception.status_code, 422)
         analyze_crop_assessment.assert_not_called()
+
+    @patch("app.detection.service.analyze_crop_assessment")
+    @patch("app.detection.service.inspect_crop_image")
+    def test_user_question_is_forwarded_to_visual_assessment(
+        self,
+        inspect_crop_image,
+        analyze_crop_assessment,
+    ):
+        question = "Can you check the brown spots near the leaf edge?"
+        image_bytes = make_png()
+        inspect_crop_image.return_value = json.dumps(
+            {
+                "is_crop_image": True,
+                "is_usable": True,
+                "crop": "tomato",
+                "disease": "leaf spot",
+                "confidence": 0.8,
+                "observations": ["Brown spots are visible"],
+            }
+        )
+        analyze_crop_assessment.return_value = json.dumps(
+            {
+                "predicted_class": "Leaf spot",
+                "symptoms": ["Brown spots"],
+                "treatment": ["Remove affected leaves"],
+                "prevention": ["Avoid overhead watering"],
+                "expert_advice": "Confirm with a local expert.",
+            }
+        )
+
+        analyze_crop_image(image_bytes, "image/png", user_question=question)
+
+        inspect_crop_image.assert_called_once_with(
+            image_bytes,
+            "image/png",
+            user_question=question,
+        )
 
     @patch("app.detection.service.analyze_crop_assessment")
     @patch("app.detection.service.inspect_crop_image")

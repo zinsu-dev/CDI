@@ -40,8 +40,10 @@ Image analysis first asks the vision model to assess the image and identify like
 Chat sessions and messages are stored per user. Each reply receives the stored
 session summary and the eight most recent messages; the model determines whether
 the new message is a follow-up or a new topic, answers accordingly, and returns
-the next compact summary. Original image files are not retained; structured
-diagnoses and an image-attached marker are saved with the conversation.
+the next compact summary. For image turns, the user's written question is used
+to guide both image inspection and the final reply. Original image files are
+not retained; structured diagnoses and an image-attached marker are saved with
+the conversation.
 
 ## Structure
 
