@@ -1,3 +1,13 @@
+import sys
+from pathlib import Path
+
+# This package uses `backend/`-relative imports (`from app...`,
+# `from database ...`). When Vercel loads the entrypoint
+# `backend.app.application:app` from the repo root, only the repo root is on
+# sys.path, so make `backend/` importable as well. Harmless when running with
+# `backend/` as the working directory (e.g. Railway/Docker/locally).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -43,7 +53,12 @@ def create_app() -> FastAPI:
     async def home():
         return "App is running"
 
-    Base.metadata.create_all(bind=engine)
+    # Table creation must not crash the import (serverless cold starts may
+    # not reach the database at import time); failures are logged instead.
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as exc:
+        print(f"Warning: could not initialize database tables: {exc}")
     return application
 
 
